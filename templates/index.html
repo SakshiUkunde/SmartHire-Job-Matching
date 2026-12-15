@@ -1,0 +1,639 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+
+    <title>SmartHire - Job Matching Platform</title>
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <style>
+
+        body {
+            background: #f3f5fa;
+            font-family: Arial, sans-serif;
+        }
+
+        .navbar {
+            background: #172554;
+        }
+
+        .hero {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 30px;
+            box-shadow: 0 3px 12px #ddd;
+        }
+
+        .job-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            box-shadow: 0 3px 12px #ddd;
+        }
+
+        .match {
+            color: #16834b;
+            font-size: 21px;
+            font-weight: bold;
+        }
+
+        .profile {
+            background: #e8efff;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .progress {
+            height: 10px;
+        }
+
+        .skill {
+            display: inline-block;
+            padding: 6px 10px;
+            margin: 4px;
+            border-radius: 15px;
+            font-size: 13px;
+        }
+
+        .matched {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .missing {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .search-box {
+            background: #eef2ff;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 25px;
+        }
+
+        .job-description {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            white-space: pre-wrap;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark p-3">
+
+    <div class="container">
+
+        <h3 class="text-white">SmartHire</h3>
+
+        <span class="text-white">
+            Intelligent Job Matching
+        </span>
+
+    </div>
+
+</nav>
+
+
+<div class="container">
+
+    <!-- Candidate Profile -->
+
+    <div class="hero">
+
+        <h2>Find Your Perfect Job</h2>
+
+        <p class="text-muted">
+            Enter your profile and discover suitable opportunities.
+        </p>
+
+        <div class="mb-3">
+
+            <label class="form-label">Candidate Name</label>
+
+            <input type="text"
+                   id="name"
+                   class="form-control"
+                   placeholder="Enter your name">
+
+        </div>
+
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Experience (Years)
+            </label>
+
+            <input type="number"
+                   id="experience"
+                   class="form-control"
+                   min="0"
+                   step="0.5"
+                   value="0">
+
+        </div>
+
+
+        <div class="mb-3">
+
+            <label class="form-label">Your Skills</label>
+
+            <textarea id="skills"
+                      class="form-control"
+                      rows="4"
+                      placeholder="Python, Flask, Machine Learning, SQL">
+            </textarea>
+
+        </div>
+
+
+        <button class="btn btn-primary"
+                onclick="findJobs()">
+
+            Find Matching Jobs
+
+        </button>
+
+    </div>
+
+
+    <!-- Candidate Profile Result -->
+
+    <div id="profile"></div>
+
+
+    <!-- Search Section -->
+
+    <div class="search-box">
+
+        <h4>Search Available Jobs</h4>
+
+        <p class="text-muted">
+            Filter recommended jobs by title and location.
+        </p>
+
+        <div class="row g-3">
+
+            <div class="col-md-5">
+
+                <input type="text"
+                       id="titleFilter"
+                       class="form-control"
+                       placeholder="Search job title">
+
+            </div>
+
+
+            <div class="col-md-5">
+
+                <input type="text"
+                       id="locationFilter"
+                       class="form-control"
+                       placeholder="Search location">
+
+            </div>
+
+
+            <div class="col-md-2">
+
+                <button class="btn btn-primary w-100"
+                        onclick="findJobs()">
+
+                    Search
+
+                </button>
+
+            </div>
+
+        </div>
+
+        <button class="btn btn-outline-secondary btn-sm mt-3"
+                onclick="clearFilters()">
+
+            Clear Filters
+
+        </button>
+
+    </div>
+
+
+    <!-- Job Results -->
+
+    <h3 class="mt-5 mb-3">Recommended Jobs</h3>
+
+    <p id="jobCount" class="text-muted"></p>
+
+    <div id="results">
+
+        <p class="text-muted">
+            Enter your profile to see recommendations.
+        </p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+async function findJobs() {
+
+    const name =
+        document.getElementById("name").value.trim();
+
+    const skills =
+        document.getElementById("skills").value.trim();
+
+    const experience =
+        document.getElementById("experience").value;
+
+    const title =
+        document.getElementById("titleFilter").value.trim();
+
+    const location =
+        document.getElementById("locationFilter").value.trim();
+
+    const results =
+        document.getElementById("results");
+
+    const profile =
+        document.getElementById("profile");
+
+    const jobCount =
+        document.getElementById("jobCount");
+
+
+    if (!name || !skills || experience === "") {
+
+        alert("Please enter your candidate details!");
+
+        return;
+
+    }
+
+    if (Number(experience) < 0) {
+
+        alert("Experience cannot be negative!");
+
+        return;
+
+    }
+
+
+    results.textContent = "Finding matching jobs...";
+
+    jobCount.textContent = "";
+
+
+    try {
+
+        const response = await fetch("/api/match", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                name: name,
+
+                skills: skills,
+
+                experience: experience,
+
+                title: title,
+
+                location: location
+
+            })
+
+        });
+
+
+        const data = await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(data.error || "Matching failed");
+
+        }
+
+
+        // Candidate profile
+
+        profile.innerHTML = "";
+
+        const profileCard = document.createElement("div");
+
+        profileCard.className = "profile";
+
+        const profileHeading = document.createElement("h5");
+
+        profileHeading.textContent = "Candidate Profile";
+
+        const profileInfo = document.createElement("p");
+
+        profileInfo.textContent =
+            "Name: " + data.candidate.name +
+            " | Experience: " +
+            data.candidate.experience +
+            " years | Skills: " +
+            data.candidate.skills;
+
+        profileCard.append(profileHeading, profileInfo);
+
+        profile.appendChild(profileCard);
+
+
+        // Job count
+
+        jobCount.textContent =
+            "Found " + data.total_jobs +
+            " matching job records. Showing up to 20.";
+
+
+        // Clear old results
+
+        results.innerHTML = "";
+
+
+        if (data.jobs.length === 0) {
+
+            results.textContent =
+                "No jobs found. Try another title or location.";
+
+            return;
+
+        }
+
+
+        // Display jobs
+
+        data.jobs.forEach((job, index) => {
+
+            const card = document.createElement("div");
+
+            card.className = "job-card";
+
+
+            const heading = document.createElement("h4");
+
+            heading.textContent = job.title;
+
+
+            const match = document.createElement("div");
+
+            match.className = "match";
+
+            match.textContent = job.match + "% Match";
+
+
+            const company = document.createElement("p");
+
+            company.textContent = "Company: " + job.company;
+
+
+            const locationText = document.createElement("p");
+
+            locationText.textContent = "Location: " + job.location;
+
+
+            const experienceText = document.createElement("p");
+
+            experienceText.textContent =
+                "Required Experience: " +
+                job.required_experience;
+
+
+            // Progress bar
+
+            const progress = document.createElement("div");
+
+            progress.className = "progress mb-3";
+
+            const bar = document.createElement("div");
+
+            bar.className = "progress-bar bg-success";
+
+            bar.style.width =
+                Math.min(job.match, 100) + "%";
+
+            progress.appendChild(bar);
+
+
+            // Matching skills
+
+            const matchedTitle = document.createElement("p");
+
+            matchedTitle.textContent = "Matching Skills:";
+
+            const matchedSkills = document.createElement("div");
+
+            job.matching_skills.forEach(skill => {
+
+                const span = document.createElement("span");
+
+                span.className = "skill matched";
+
+                span.textContent = skill;
+
+                matchedSkills.appendChild(span);
+
+            });
+
+            if (job.matching_skills.length === 0) {
+
+                matchedSkills.textContent = "No matching skills";
+
+            }
+
+
+            // Missing skills
+
+            const missingTitle = document.createElement("p");
+
+            missingTitle.className = "mt-3";
+
+            missingTitle.textContent = "Skills to Learn:";
+
+            const missingSkills = document.createElement("div");
+
+            job.missing_skills.forEach(skill => {
+
+                const span = document.createElement("span");
+
+                span.className = "skill missing";
+
+                span.textContent = skill;
+
+                missingSkills.appendChild(span);
+
+            });
+
+            if (job.missing_skills.length === 0) {
+
+                missingSkills.textContent = "No missing skills";
+
+            }
+
+
+            // Job description
+
+            const details = document.createElement("div");
+
+            details.className = "job-description";
+
+            details.hidden = true;
+
+
+            const descriptionHeading =
+                document.createElement("h6");
+
+            descriptionHeading.textContent = "Job Description";
+
+
+            const description =
+                document.createElement("p");
+
+            description.textContent = job.description;
+
+
+            const requirementsHeading =
+                document.createElement("h6");
+
+            requirementsHeading.textContent = "Requirements";
+
+
+            const requirements =
+                document.createElement("p");
+
+            requirements.textContent = job.requirements;
+
+
+            details.append(
+                descriptionHeading,
+                description,
+                requirementsHeading,
+                requirements
+            );
+
+
+            // View details button
+
+            const detailButton =
+                document.createElement("button");
+
+            detailButton.className =
+                "btn btn-outline-primary btn-sm me-2";
+
+            detailButton.textContent = "View Details";
+
+            detailButton.onclick = function() {
+
+                details.hidden = !details.hidden;
+
+                detailButton.textContent =
+                    details.hidden ? "View Details" : "Hide Details";
+
+            };
+
+
+            // Apply Now button
+
+            let applyButton;
+
+            if (job.apply_url) {
+
+                applyButton =
+                    document.createElement("a");
+
+                applyButton.className =
+                    "btn btn-success btn-sm";
+
+                applyButton.textContent = "Apply Now";
+
+                applyButton.href = job.apply_url;
+
+                applyButton.target = "_blank";
+
+                applyButton.rel = "noopener noreferrer";
+
+            } else {
+
+                applyButton =
+                    document.createElement("span");
+
+                applyButton.className =
+                    "text-muted small";
+
+                applyButton.textContent =
+                    "Application link not available";
+
+            }
+
+
+            card.append(
+                heading,
+                match,
+                company,
+                locationText,
+                experienceText,
+                progress,
+                matchedTitle,
+                matchedSkills,
+                missingTitle,
+                missingSkills,
+                detailButton,
+                applyButton,
+                details
+            );
+
+
+            results.appendChild(card);
+
+        });
+
+
+    } catch (error) {
+
+        results.textContent = "Error: " + error.message;
+
+    }
+
+}
+
+
+// Clear search filters
+
+function clearFilters() {
+
+    document.getElementById("titleFilter").value = "";
+
+    document.getElementById("locationFilter").value = "";
+
+    findJobs();
+
+}
+
+</script>
+
+</body>
+</html>
